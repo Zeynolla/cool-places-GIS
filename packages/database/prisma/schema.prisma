@@ -1,0 +1,203 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+// ============================================================================
+// Пользователи и Google OAuth (Auth.js / NextAuth Prisma Adapter)
+// ============================================================================
+
+model User {
+  id            String         @id @default(cuid())
+  name          String?
+  email         String?        @unique
+  emailVerified DateTime?
+  image         String?
+  role          String         @default("USER") // USER | ADMIN
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+
+  accounts      Account[]
+  sessions      Session[]
+  savedPlaces   SavedPlace[]
+  subscriptions Subscription[]
+}
+
+model Account {
+  id                String  @id @default(cuid())
+  userId            String
+  type              String
+  provider          String
+  providerAccountId String
+  refresh_token     String?
+  access_token      String?
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String?
+  session_state     String?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+}
+
+model Session {
+  id           String   @id @default(cuid())
+  sessionToken String   @unique
+  userId       String
+  expires      DateTime
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model VerificationToken {
+  identifier String
+  token      String   @unique
+  expires    DateTime
+
+  @@unique([identifier, token])
+}
+
+// ============================================================================
+// Контентное ядро ГИС: Места, Ивенты, Маршруты
+// ============================================================================
+
+model Place {
+  id               String   @id @default(cuid())
+  slug             String   @unique
+  title            String
+  category         String   // EVENT | VENUE | SCENIC | LANDMARK
+  district         String
+  shortDescription String
+  fullDescription  String
+  lat              Float
+  lng              Float
+  address          String
+  coverImage       String
+  rating           Float    @default(4.8)
+  priceTier        String   @default("FREE") // FREE | BUDGET | MID | HIGH
+  openingHours     String?
+  tagsJson         String   @default("[]")
+  isPublished      Boolean  @default(true)
+
+  // Монетизация 1: Встроенная реклама / Промо-размещение
+  isPromoted       Boolean  @default(false)
+  promoLabel       String?
+
+  // Монетизация 2: Эксклюзивный контент по подписке CoolPlaces Plus
+  isPremiumOnly    Boolean  @default(false)
+
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  eventDetail      EventDetail?
+  offers           Offer[]
+  routeStops       RouteStop[]
+  adPlacements     AdPlacement[]
+  savedBy          SavedPlace[]
+
+  @@index([category, isPublished])
+  @@index([lat, lng])
+  @@index([isPromoted])
+}
+
+model EventDetail {
+  id                String   @id @default(cuid())
+  placeId           String   @unique
+  startsAt          DateTime
+  endsAt            DateTime?
+  organizer         String?
+  minTicketPriceKzt Int      @default(0)
+
+  place Place @relation(fields: [placeId], references: [id], onDelete: Cascade)
+
+  @@index([startsAt])
+}
+
+// ============================================================================
+// Монетизация: Покупки товаров и услуг, Реклама, Подписки
+// ============================================================================
+
+model Offer {
+  id          String   @id @default(cuid())
+  placeId     String
+  type        String   @default("TICKET") // TICKET | TOUR | AUDIOGUIDE | VOUCHER
+  title       String
+  description String?
+  priceKzt    Int
+  badgeText   String?
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+
+  place Place @relation(fields: [placeId], references: [id], onDelete: Cascade)
+}
+
+model AdPlacement {
+  id          String    @id @default(cuid())
+  placeId     String
+  slotType    String    @default("MAP_PIN") // MAP_PIN | FEED_BANNER
+  ctaText     String    @default("Подробнее")
+  activeUntil DateTime?
+  createdAt   DateTime  @default(now())
+
+  place Place @relation(fields: [placeId], references: [id], onDelete: Cascade)
+}
+
+model Subscription {
+  id         String    @id @default(cuid())
+  userId     String
+  plan       String    @default("PLUS_MONTHLY") // FREE | PLUS_MONTHLY | PLUS_YEARLY
+  status     String    @default("ACTIVE") // ACTIVE | CANCELED
+  validUntil DateTime?
+  createdAt  DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+// ============================================================================
+// Маршруты и пользовательское избранное
+// ============================================================================
+
+model Route {
+  id              String      @id @default(cuid())
+  slug            String      @unique
+  title           String
+  description     String
+  durationMinutes Int
+  distanceKm      Float
+  isPremium       Boolean     @default(false)
+  createdAt       DateTime    @default(now())
+
+  stops           RouteStop[]
+}
+
+model RouteStop {
+  id          String  @id @default(cuid())
+  routeId     String
+  placeId     String
+  orderIndex  Int
+  curatorNote String?
+
+  route Route @relation(fields: [routeId], references: [id], onDelete: Cascade)
+  place Place @relation(fields: [placeId], references: [id], onDelete: Cascade)
+
+  @@unique([routeId, orderIndex])
+}
+
+model SavedPlace {
+  id        String   @id @default(cuid())
+  userId    String
+  placeId   String
+  createdAt DateTime @default(now())
+
+  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  place Place @relation(fields: [placeId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, placeId])
+}

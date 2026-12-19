@@ -1,0 +1,29 @@
+{
+  "name": "coolplaces-gis-monorepo",
+  "version": "1.0.0",
+  "private": true,
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "dev": "concurrently -n WEB,ADMIN -c cyan,amber \"npm run dev --workspace=@coolplaces/web\" \"npm run dev --workspace=@coolplaces/admin\"",
+    "start": "concurrently -n WEB,ADMIN -c cyan,amber \"npm run start --workspace=@coolplaces/web\" \"npm run start --workspace=@coolplaces/admin\"",
+    "tunnel": "node scripts/tunnel.mjs",
+    "dev:web": "npm run dev --workspace=@coolplaces/web",
+    "dev:admin": "npm run dev --workspace=@coolplaces/admin",
+    "build": "npm run db:generate && npm run build --workspace=@coolplaces/web && npm run build --workspace=@coolplaces/admin",
+    "db:generate": "prisma generate --schema=packages/database/prisma/schema.prisma",
+    "db:push": "prisma db push --schema=packages/database/prisma/schema.prisma --skip-generate",
+    "db:seed": "tsx packages/database/prisma/seed.ts",
+    "db:setup": "npm run db:generate && npm run db:push && npm run db:seed"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.2",
+    "prisma": "6.19.3",
+    "typescript": "^5.8.2"
+  },
+  "dependencies": {
+    "@prisma/client": "6.19.3"
+  }
+}
