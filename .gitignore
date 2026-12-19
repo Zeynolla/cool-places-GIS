@@ -23,6 +23,7 @@ next-env.d.ts
 
 # Vercel
 .vercel/
+apps/web/public/mapbox-gl-csp-worker.js
 
 # Misc
 .DS_Store

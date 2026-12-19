@@ -37,6 +37,10 @@ const nextConfig = {
       },
     ],
   },
+  webpack(config) {
+    config.module.noParse = /(mapbox-gl)\.js$/;
+    return config;
+  },
 };
 
 export default nextConfig;

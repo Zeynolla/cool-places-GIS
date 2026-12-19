@@ -228,6 +228,7 @@ export function MapboxCityMap({
     if (!containerRef.current || mapRef.current) return;
 
     mapboxgl.accessToken = accessToken;
+    mapboxgl.workerUrl = "/mapbox-gl-csp-worker.js";
 
     const map = new mapboxgl.Map({
       accessToken,
