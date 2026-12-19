@@ -257,35 +257,38 @@ export function buildAlmatyCustomStyle(
     }
   );
 
-  // Pedestrian streets (Panfilov, Arbat, Terrenkur)
-  layers.push({
-    id: "almaty-pedestrian-roads",
-    type: "line",
-    source: "openmaptiles",
-    "source-layer": "transportation",
-    filter: ["in", "class", "path", "track", "pedestrian"],
-    layout: { "line-cap": "round", "line-join": "round" },
-    paint: {
-      "line-color": isNight ? "#818cf8" : p.pedestrian,
-      "line-width": ["interpolate", ["linear"], ["zoom"], 12, 1, 16, 4.5],
-      "line-opacity": isNight ? 0.42 : photoMode ? 0.35 : 0.85,
-    },
-  });
+  // Vector road layers: drawn in stylized 3D World mode (and softly at night/sunset in Photo-3D)
+  if (!photoMode) {
+    // Pedestrian streets (Panfilov, Arbat, Terrenkur)
+    layers.push({
+      id: "almaty-pedestrian-roads",
+      type: "line",
+      source: "openmaptiles",
+      "source-layer": "transportation",
+      filter: ["in", "class", "path", "track", "pedestrian"],
+      layout: { "line-cap": "round", "line-join": "round" },
+      paint: {
+        "line-color": isNight ? "#818cf8" : p.pedestrian,
+        "line-width": ["interpolate", ["linear"], ["zoom"], 12, 1, 16, 4.5],
+        "line-opacity": isNight ? 0.42 : 0.88,
+      },
+    });
 
-  // Minor streets
-  layers.push({
-    id: "almaty-minor-roads",
-    type: "line",
-    source: "openmaptiles",
-    "source-layer": "transportation",
-    filter: ["in", "class", "minor", "service", "tertiary"],
-    layout: { "line-cap": "round", "line-join": "round" },
-    paint: {
-      "line-color": p.minorRoad,
-      "line-width": ["interpolate", ["linear"], ["zoom"], 11, 0.7, 15, 4.5],
-      "line-opacity": photoMode ? (isNight ? 0.45 : 0.25) : 0.9,
-    },
-  });
+    // Minor streets
+    layers.push({
+      id: "almaty-minor-roads",
+      type: "line",
+      source: "openmaptiles",
+      "source-layer": "transportation",
+      filter: ["in", "class", "minor", "service", "tertiary"],
+      layout: { "line-cap": "round", "line-join": "round" },
+      paint: {
+        "line-color": p.minorRoad,
+        "line-width": ["interpolate", ["linear"], ["zoom"], 11, 0.7, 15, 4.5],
+        "line-opacity": 0.92,
+      },
+    });
+  }
 
   // Night & Sunset glowing arterial light blooms
   if (isGlowing) {
@@ -319,58 +322,74 @@ export function buildAlmatyCustomStyle(
     );
   }
 
-  // Major roads (Secondary, Primary, Motorway)
-  layers.push(
-    {
-      id: "almaty-major-roads-casing",
-      type: "line",
-      source: "openmaptiles",
-      "source-layer": "transportation",
-      filter: ["in", "class", "motorway", "trunk", "primary", "secondary"],
-      layout: { "line-cap": "round", "line-join": "round" },
-      paint: {
-        "line-color": p.roadCasing,
-        "line-width": ["interpolate", ["linear"], ["zoom"], 10, 2.5, 15, 12],
-        "line-opacity": photoMode ? 0.35 : 0.9,
+  // Major roads (only in stylized 3D World mode — in Photo-3D Day we keep the real asphalt clean!)
+  if (!photoMode) {
+    layers.push(
+      {
+        id: "almaty-major-roads-casing",
+        type: "line",
+        source: "openmaptiles",
+        "source-layer": "transportation",
+        filter: ["in", "class", "motorway", "trunk", "primary", "secondary"],
+        layout: { "line-cap": "round", "line-join": "round" },
+        paint: {
+          "line-color": p.roadCasing,
+          "line-width": ["interpolate", ["linear"], ["zoom"], 10, 2.5, 15, 12],
+          "line-opacity": 0.92,
+        },
       },
-    },
-    {
-      id: "almaty-secondary-roads",
-      type: "line",
-      source: "openmaptiles",
-      "source-layer": "transportation",
-      filter: ["==", "class", "secondary"],
-      layout: { "line-cap": "round", "line-join": "round" },
-      paint: {
-        "line-color": p.secondaryRoad,
-        "line-width": ["interpolate", ["linear"], ["zoom"], 10, 1.4, 15, 7],
-        "line-opacity": photoMode ? (isNight ? 0.78 : 0.35) : 0.95,
+      {
+        id: "almaty-secondary-roads",
+        type: "line",
+        source: "openmaptiles",
+        "source-layer": "transportation",
+        filter: ["==", "class", "secondary"],
+        layout: { "line-cap": "round", "line-join": "round" },
+        paint: {
+          "line-color": p.secondaryRoad,
+          "line-width": ["interpolate", ["linear"], ["zoom"], 10, 1.4, 15, 7],
+          "line-opacity": 0.96,
+        },
       },
-    },
-    {
-      id: "almaty-primary-roads",
-      type: "line",
-      source: "openmaptiles",
-      "source-layer": "transportation",
-      filter: ["in", "class", "motorway", "trunk", "primary"],
-      layout: { "line-cap": "round", "line-join": "round" },
-      paint: {
-        "line-color": [
-          "match",
-          ["get", "class"],
-          "motorway",
-          p.motorway,
-          "trunk",
-          p.motorway,
-          p.primaryRoad,
-        ],
-        "line-width": ["interpolate", ["linear"], ["zoom"], 10, 2.2, 15, 9.5],
-        "line-opacity": photoMode ? (isNight ? 0.9 : 0.45) : 1,
-      },
-    }
-  );
+      {
+        id: "almaty-primary-roads",
+        type: "line",
+        source: "openmaptiles",
+        "source-layer": "transportation",
+        filter: ["in", "class", "motorway", "trunk", "primary"],
+        layout: { "line-cap": "round", "line-join": "round" },
+        paint: {
+          "line-color": [
+            "match",
+            ["get", "class"],
+            "motorway",
+            p.motorway,
+            "trunk",
+            p.motorway,
+            p.primaryRoad,
+          ],
+          "line-width": ["interpolate", ["linear"], ["zoom"], 10, 2.2, 15, 9.5],
+          "line-opacity": 1,
+        },
+      }
+    );
+  }
 
-  // Stylized 3D Extruded Buildings with vertical height gradient + night rooftop glow
+  // Realistic cast drop-shadows beneath every 3D building
+  layers.push({
+    id: "almaty-building-shadows",
+    type: "fill",
+    source: "openmaptiles",
+    "source-layer": "building",
+    minzoom: 12.2,
+    paint: {
+      "fill-color": isNight ? "rgba(2, 6, 23, 0.55)" : "rgba(15, 23, 42, 0.32)",
+      "fill-translate": time === "sunset" ? [10, 6] : [6, 8],
+      "fill-translate-anchor": "map",
+    },
+  });
+
+  // Solid 3D Extruded Buildings (window facade texture applied dynamically via registerAlmatyTextures)
   layers.push({
     id: "almaty-3d-buildings",
     type: "fill-extrusion",
@@ -399,11 +418,7 @@ export function buildAlmatyCustomStyle(
         ["*", ["coalesce", ["get", "render_height"], 12], 1.15],
       ],
       "fill-extrusion-base": ["coalesce", ["get", "render_min_height"], 0],
-      "fill-extrusion-opacity": photoMode
-        ? isNight
-          ? 0.85
-          : 0.76
-        : p.buildingOpacity,
+      "fill-extrusion-opacity": 0.99,
       "fill-extrusion-vertical-gradient": true,
     },
   });

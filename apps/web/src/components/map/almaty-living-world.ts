@@ -1,5 +1,10 @@
 import type maplibregl from "maplibre-gl";
 import type { TimeOfDay } from "./almaty-style";
+import {
+  CAR_SPRITE_KEYS,
+  PED_SPRITE_KEYS,
+  registerAlmatyTextures,
+} from "./almaty-textures";
 
 type LngLat = [number, number];
 
@@ -56,9 +61,15 @@ const ALMATY_ROAD_CORRIDORS: LngLat[][] = [
     [76.922, 43.2355],
     [76.958, 43.2375],
   ],
+  // Улица Шевченко (запад <-> восток, центр)
+  [
+    [76.922, 43.2452],
+    [76.945, 43.2457],
+    [76.962, 43.2461],
+  ],
 ];
 
-// Real pedestrian zones of Almaty (Panfilov, Arbat, Terrenkur, 28 Panfilov Park)
+// Real pedestrian zones of Almaty
 const ALMATY_WALKWAYS: LngLat[][] = [
   // Пешеходная ул. Панфилова
   [
@@ -94,30 +105,19 @@ const ALMATY_WALKWAYS: LngLat[][] = [
 
 interface PathAgent {
   path: LngLat[];
-  t: number; // 0..1 progress
-  speed: number; // progress per second
+  t: number;
+  speed: number;
   direction: 1 | -1;
   laneOffset: number;
-  color: string;
+  sprite: string;
 }
-
-const CAR_COLORS = [
-  "#f8fafc",
-  "#ef4444",
-  "#38bdf8",
-  "#f59e0b",
-  "#cbd5e1",
-  "#a78bfa",
-  "#34d399",
-];
-
-const PEDESTRIAN_COLORS = ["#f472b6", "#38bdf8", "#facc15", "#4ade80", "#fb923c"];
 
 function samplePolyline(
   path: LngLat[],
   t: number,
+  direction: 1 | -1,
   laneOffset: number
-): { lng: number; lat: number; dx: number; dy: number } {
+): { lng: number; lat: number; dx: number; dy: number; bearing: number } {
   const segCount = path.length - 1;
   const clamped = Math.max(0, Math.min(0.9999, t));
   const scaled = clamped * segCount;
@@ -130,15 +130,20 @@ function samplePolyline(
   const dx = x2 - x1;
   const dy = y2 - y1;
   const len = Math.hypot(dx, dy) || 1;
-  // Perpendicular lane offset
   const nx = -dy / len;
   const ny = dx / len;
+
+  const vx = (dx / len) * direction;
+  const vy = (dy / len) * direction;
+  // Bearing in degrees clockwise from North (0 = North, 90 = East)
+  const bearing = ((Math.atan2(vx, vy) * 180) / Math.PI + 360) % 360;
 
   return {
     lng: x1 + dx * localT + nx * laneOffset,
     lat: y1 + dy * localT + ny * laneOffset,
-    dx: dx / len,
-    dy: dy / len,
+    dx: vx,
+    dy: vy,
+    bearing,
   };
 }
 
@@ -150,7 +155,8 @@ function createCirclePolygon(
 ): LngLat[] {
   const coords: LngLat[] = [];
   const latDeg = radiusMeters / 111320;
-  const lngDeg = radiusMeters / (111320 * Math.cos((centerLat * Math.PI) / 180));
+  const lngDeg =
+    radiusMeters / (111320 * Math.cos((centerLat * Math.PI) / 180));
   for (let i = 0; i <= sides; i++) {
     const angle = (i / sides) * Math.PI * 2;
     coords.push([
@@ -162,8 +168,7 @@ function createCirclePolygon(
 }
 
 function buildCustom3DLandmarksGeoJSON(): GeoJSON.FeatureCollection {
-  // Iconic Almaty 3D extruded landmarks: Kok-Tobe TV Tower & Hotel Kazakhstan Golden Crown
-  const kokTobeLng = 76.9760;
+  const kokTobeLng = 76.976;
   const kokTobeLat = 43.2256;
   const hotelKazLng = 76.9574;
   const hotelKazLat = 43.2442;
@@ -171,7 +176,6 @@ function buildCustom3DLandmarksGeoJSON(): GeoJSON.FeatureCollection {
   return {
     type: "FeatureCollection",
     features: [
-      // Kok-Tobe TV Tower base shaft
       {
         type: "Feature",
         properties: { height: 250, base: 0, kind: "tower-body" },
@@ -180,7 +184,6 @@ function buildCustom3DLandmarksGeoJSON(): GeoJSON.FeatureCollection {
           coordinates: [createCirclePolygon(kokTobeLng, kokTobeLat, 10, 12)],
         },
       },
-      // Kok-Tobe observation pod
       {
         type: "Feature",
         properties: { height: 278, base: 245, kind: "tower-glow" },
@@ -189,7 +192,6 @@ function buildCustom3DLandmarksGeoJSON(): GeoJSON.FeatureCollection {
           coordinates: [createCirclePolygon(kokTobeLng, kokTobeLat, 20, 16)],
         },
       },
-      // Kok-Tobe spire
       {
         type: "Feature",
         properties: { height: 371, base: 278, kind: "tower-spire" },
@@ -198,7 +200,6 @@ function buildCustom3DLandmarksGeoJSON(): GeoJSON.FeatureCollection {
           coordinates: [createCirclePolygon(kokTobeLng, kokTobeLat, 4.5, 10)],
         },
       },
-      // Hotel Kazakhstan iconic golden crown
       {
         type: "Feature",
         properties: { height: 118, base: 102, kind: "kazakhstan-crown" },
@@ -233,10 +234,10 @@ export class AlmatyLivingWorld {
         this.cars.push({
           path,
           t: (i / carsPerRoad + roadIdx * 0.13) % 1,
-          speed: 0.014 + ((i * 7 + roadIdx * 3) % 9) * 0.0022,
+          speed: 0.013 + ((i * 7 + roadIdx * 3) % 9) * 0.002,
           direction,
-          laneOffset: direction === 1 ? 0.00014 : -0.00014,
-          color: CAR_COLORS[(i + roadIdx) % CAR_COLORS.length],
+          laneOffset: direction === 1 ? 0.00012 : -0.00012,
+          sprite: CAR_SPRITE_KEYS[(i + roadIdx) % CAR_SPRITE_KEYS.length].key,
         });
       }
     });
@@ -249,10 +250,10 @@ export class AlmatyLivingWorld {
         this.pedestrians.push({
           path,
           t: (i / walkersPerPath + wIdx * 0.19) % 1,
-          speed: 0.0045 + ((i * 5 + wIdx * 2) % 6) * 0.0009,
+          speed: 0.0042 + ((i * 5 + wIdx * 2) % 6) * 0.0008,
           direction,
-          laneOffset: ((i % 3) - 1) * 0.00008,
-          color: PEDESTRIAN_COLORS[(i + wIdx) % PEDESTRIAN_COLORS.length],
+          laneOffset: ((i % 3) - 1) * 0.00007,
+          sprite: PED_SPRITE_KEYS[(i + wIdx) % PED_SPRITE_KEYS.length].key,
         });
       }
     });
@@ -262,6 +263,18 @@ export class AlmatyLivingWorld {
     const map = this.map;
     const isNight = time === "night";
     const isGlowing = time === "night" || time === "sunset";
+
+    // Register procedural building window facades, top-down car sprites & pedestrian sprites
+    registerAlmatyTextures(map, time);
+
+    // Apply architectural window facade texture directly onto 3D buildings
+    if (map.getLayer("almaty-3d-buildings")) {
+      map.setPaintProperty(
+        "almaty-3d-buildings",
+        "fill-extrusion-pattern",
+        "almaty-facade"
+      );
+    }
 
     // 1. Custom 3D Landmarks (Kok-Tobe TV Tower & Hotel Kazakhstan Crown)
     if (!map.getSource("almaty-3d-landmarks")) {
@@ -291,12 +304,11 @@ export class AlmatyLivingWorld {
           ],
           "fill-extrusion-height": ["get", "height"],
           "fill-extrusion-base": ["get", "base"],
-          "fill-extrusion-opacity": 0.96,
+          "fill-extrusion-opacity": 0.98,
         },
       });
     }
 
-    // 2. Cars GeoJSON sources (body + headlights + taillights)
     const emptyFC: GeoJSON.FeatureCollection = {
       type: "FeatureCollection",
       features: [],
@@ -311,66 +323,89 @@ export class AlmatyLivingWorld {
       map.addSource("almaty-pedestrians", { type: "geojson", data: emptyFC });
     }
 
-    // Headlight & taillight glows (bright at night & sunset!)
+    // 2. Directional headlight beam cones (visible at night & sunset)
     if (!map.getLayer("almaty-car-lights-layer")) {
       map.addLayer({
         id: "almaty-car-lights-layer",
-        type: "circle",
+        type: "symbol",
         source: "almaty-car-lights",
-        minzoom: 11.2,
-        paint: {
-          "circle-radius": [
+        minzoom: 11.8,
+        layout: {
+          "icon-image": "car-headlight-cone",
+          "icon-size": [
             "interpolate",
             ["linear"],
             ["zoom"],
-            11.2,
-            isNight ? 3.5 : 1.5,
+            12,
+            0.35,
             15.5,
-            isNight ? 10 : 4.5,
+            1.05,
           ],
-          "circle-color": [
-            "match",
-            ["get", "beam"],
-            "head",
-            "#fef9c3",
-            "#ef4444",
-          ],
-          "circle-blur": isNight ? 0.85 : 0.6,
-          "circle-opacity": isNight ? 0.88 : time === "sunset" ? 0.55 : 0.15,
+          "icon-rotate": ["get", "bearing"],
+          "icon-rotation-alignment": "map",
+          "icon-pitch-alignment": "map",
+          "icon-anchor": "bottom",
+          "icon-allow-overlap": true,
+          "icon-ignore-placement": true,
+        },
+        paint: {
+          "icon-opacity": isNight ? 0.9 : time === "sunset" ? 0.45 : 0,
         },
       });
     }
 
-    // Car bodies
+    // 3. Top-down realistic car sprites rotated along road direction
     if (!map.getLayer("almaty-cars-layer")) {
       map.addLayer({
         id: "almaty-cars-layer",
-        type: "circle",
+        type: "symbol",
         source: "almaty-cars",
-        minzoom: 11.5,
-        paint: {
-          "circle-radius": ["interpolate", ["linear"], ["zoom"], 11.5, 2.2, 15.5, 5.2],
-          "circle-color": ["get", "color"],
-          "circle-stroke-width": 1.2,
-          "circle-stroke-color": isNight ? "#0f172a" : "#1e293b",
-          "circle-opacity": 0.96,
+        minzoom: 12,
+        layout: {
+          "icon-image": ["get", "sprite"],
+          "icon-size": [
+            "interpolate",
+            ["linear"],
+            ["zoom"],
+            12,
+            0.22,
+            14.5,
+            0.48,
+            16.5,
+            0.85,
+          ],
+          "icon-rotate": ["get", "bearing"],
+          "icon-rotation-alignment": "map",
+          "icon-pitch-alignment": "map",
+          "icon-allow-overlap": true,
+          "icon-ignore-placement": true,
         },
       });
     }
 
-    // Pedestrians
+    // 4. Top-down pedestrian sprites strolling along walkways
     if (!map.getLayer("almaty-pedestrians-layer")) {
       map.addLayer({
         id: "almaty-pedestrians-layer",
-        type: "circle",
+        type: "symbol",
         source: "almaty-pedestrians",
-        minzoom: 12.8,
-        paint: {
-          "circle-radius": ["interpolate", ["linear"], ["zoom"], 12.8, 2.0, 16, 4.0],
-          "circle-color": isNight ? "#fde68a" : ["get", "color"],
-          "circle-stroke-width": 1,
-          "circle-stroke-color": isNight ? "#f59e0b" : "#ffffff",
-          "circle-opacity": 0.92,
+        minzoom: 13.2,
+        layout: {
+          "icon-image": ["get", "sprite"],
+          "icon-size": [
+            "interpolate",
+            ["linear"],
+            ["zoom"],
+            13.2,
+            0.3,
+            16,
+            0.75,
+          ],
+          "icon-rotate": ["get", "bearing"],
+          "icon-rotation-alignment": "map",
+          "icon-pitch-alignment": "map",
+          "icon-allow-overlap": true,
+          "icon-ignore-placement": true,
         },
       });
     }
@@ -408,7 +443,6 @@ export class AlmatyLivingWorld {
         return;
       }
       const dt = Math.min(0.1, (now - this.lastTimestamp) / 1000);
-      // Update ~30fps for smooth motion with low CPU/battery impact
       if (dt >= 0.032) {
         this.lastTimestamp = now;
         this.step(dt);
@@ -462,39 +496,25 @@ export class AlmatyLivingWorld {
     const lightFeatures: GeoJSON.Feature[] = [];
 
     for (const car of this.cars) {
-      const pos = samplePolyline(car.path, car.t, car.laneOffset);
+      const pos = samplePolyline(car.path, car.t, car.direction, car.laneOffset);
       carFeatures.push({
         type: "Feature",
-        properties: { color: car.color },
+        properties: { sprite: car.sprite, bearing: pos.bearing },
         geometry: { type: "Point", coordinates: [pos.lng, pos.lat] },
       });
 
-      const beamOffset = 0.00024 * car.direction;
-      lightFeatures.push(
-        {
-          type: "Feature",
-          properties: { beam: "head" },
-          geometry: {
-            type: "Point",
-            coordinates: [pos.lng + pos.dx * beamOffset, pos.lat + pos.dy * beamOffset],
-          },
-        },
-        {
-          type: "Feature",
-          properties: { beam: "tail" },
-          geometry: {
-            type: "Point",
-            coordinates: [pos.lng - pos.dx * beamOffset, pos.lat - pos.dy * beamOffset],
-          },
-        }
-      );
+      lightFeatures.push({
+        type: "Feature",
+        properties: { bearing: pos.bearing },
+        geometry: { type: "Point", coordinates: [pos.lng, pos.lat] },
+      });
     }
 
     const pedFeatures: GeoJSON.Feature[] = this.pedestrians.map((ped) => {
-      const pos = samplePolyline(ped.path, ped.t, ped.laneOffset);
+      const pos = samplePolyline(ped.path, ped.t, ped.direction, ped.laneOffset);
       return {
         type: "Feature",
-        properties: { color: ped.color },
+        properties: { sprite: ped.sprite, bearing: pos.bearing },
         geometry: { type: "Point", coordinates: [pos.lng, pos.lat] },
       };
     });
