@@ -11,7 +11,6 @@ import {
   Moon,
   Clock,
   Layers,
-  Car,
 } from "lucide-react";
 import {
   ALMATY_CONFIG,
@@ -24,7 +23,7 @@ import {
   type TimeMode,
   type TimeOfDay,
 } from "./almaty-style";
-import { AlmatyLivingWorld } from "./almaty-living-world";
+import { mountAlmaty3DDetails } from "./almaty-living-world";
 
 interface CityMapProps {
   places: SerializedPlace[];
@@ -91,14 +90,12 @@ export function CityMap({
 }: CityMapProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<maplibregl.Map | null>(null);
-  const worldRef = useRef<AlmatyLivingWorld | null>(null);
   const markersMapRef = useRef<Map<string, ManagedMarker>>(new Map());
   const routeMarkersRef = useRef<maplibregl.Marker[]>([]);
 
   const [is3D, setIs3D] = useState<boolean>(true);
   const [timeMode, setTimeMode] = useState<TimeMode>("auto");
   const [photoMode, setPhotoMode] = useState<boolean>(false);
-  const [livingTraffic, setLivingTraffic] = useState<boolean>(true);
   const [mapLoaded, setMapLoaded] = useState<boolean>(false);
 
   const resolvedTime: TimeOfDay = useMemo(
@@ -121,9 +118,6 @@ export function CityMap({
 
   const resolvedTimeRef = useRef(resolvedTime);
   resolvedTimeRef.current = resolvedTime;
-
-  const livingTrafficRef = useRef(livingTraffic);
-  livingTrafficRef.current = livingTraffic;
 
   const isFirstStyleMountRef = useRef(true);
 
@@ -240,9 +234,6 @@ export function CityMap({
       "bottom-right"
     );
 
-    const world = new AlmatyLivingWorld(map);
-    worldRef.current = world;
-
     const emitBounds = () => {
       if (!onBoundsChange) return;
       const b = map.getBounds();
@@ -250,11 +241,7 @@ export function CityMap({
     };
 
     const mountDynamicLayers = () => {
-      world.mountLayers(resolvedTimeRef.current);
-      world.setEnabled(livingTrafficRef.current);
-      if (livingTrafficRef.current) {
-        world.start();
-      }
+      mountAlmaty3DDetails(map, resolvedTimeRef.current);
       if (activeRouteRef.current) {
         renderRouteOnMap(map, activeRouteRef.current);
       }
@@ -285,13 +272,11 @@ export function CityMap({
     const markersStore = markersMapRef.current;
 
     return () => {
-      world.stop();
       markersStore.forEach((m) => m.marker.remove());
       markersStore.clear();
       routeMarkersRef.current.forEach((m) => m.remove());
       map.remove();
       mapRef.current = null;
-      worldRef.current = null;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -315,13 +300,6 @@ export function CityMap({
       );
     }
   }, [resolvedTime, photoMode]);
-
-  // Toggle living traffic & pedestrians without rebuilding style
-  useEffect(() => {
-    if (worldRef.current) {
-      worldRef.current.setEnabled(livingTraffic);
-    }
-  }, [livingTraffic]);
 
   // Sync markers with `places` list
   useEffect(() => {
@@ -550,7 +528,7 @@ export function CityMap({
           })}
         </div>
 
-        {/* Visual mode & Living traffic row */}
+        {/* Visual mode & camera controls row */}
         <div className="flex items-center gap-1.5">
           <button
             type="button"
@@ -566,23 +544,6 @@ export function CityMap({
             {photoMode ? "Фото-3D" : "3D Мир"}
           </button>
 
-          <button
-            type="button"
-            onClick={() => setLivingTraffic((v) => !v)}
-            className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold shadow-md border transition ${
-              livingTraffic
-                ? "bg-amber-500 text-slate-950 border-amber-400"
-                : "bg-white/95 text-slate-700 border-slate-200 hover:bg-white"
-            }`}
-            title="Включить или выключить движение машин и пешеходов"
-          >
-            <Car className="w-3.5 h-3.5" />
-            <span className="hidden sm:inline">Живой город</span>
-          </button>
-        </div>
-
-        {/* Camera controls row */}
-        <div className="flex items-center gap-1.5">
           <button
             type="button"
             onClick={handleResetAlmaty}
