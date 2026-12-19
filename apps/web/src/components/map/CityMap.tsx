@@ -202,7 +202,7 @@ export function CityMap({
       pillEl.appendChild(emojiEl);
       pillEl.appendChild(labelEl);
 
-      if (place.isPromoted || place.isPremiumOnly) {
+      if (place.isPromoted) {
         const badgeEl = document.createElement("span");
         badgeEl.style.position = "absolute";
         badgeEl.style.top = "-7px";
@@ -212,17 +212,10 @@ export function CityMap({
         badgeEl.style.fontWeight = "800";
         badgeEl.style.padding = "0 5px";
         badgeEl.style.lineHeight = "14px";
-        if (place.isPromoted) {
-          badgeEl.style.background = "#fef3c7";
-          badgeEl.style.color = "#b45309";
-          badgeEl.style.border = "1.5px solid #f59e0b";
-          badgeEl.textContent = "★";
-        } else {
-          badgeEl.style.background = "#ede9fe";
-          badgeEl.style.color = "#5b21b6";
-          badgeEl.style.border = "1.5px solid #7c3aed";
-          badgeEl.textContent = "♛";
-        }
+        badgeEl.style.background = "#fef3c7";
+        badgeEl.style.color = "#b45309";
+        badgeEl.style.border = "1.5px solid #f59e0b";
+        badgeEl.textContent = "★";
         pillEl.appendChild(badgeEl);
       }
 
@@ -325,7 +318,7 @@ export function CityMap({
         "line-cap": "round",
       },
       paint: {
-        "line-color": activeRoute.isPremium ? "#7c3aed" : "#0f172a",
+        "line-color": "#0f172a",
         "line-width": 9,
         "line-opacity": 0.18,
       },
@@ -340,7 +333,7 @@ export function CityMap({
         "line-cap": "round",
       },
       paint: {
-        "line-color": activeRoute.isPremium ? "#7c3aed" : "#2563eb",
+        "line-color": "#2563eb",
         "line-width": 4,
         "line-dasharray": [2, 1.5],
       },
@@ -353,7 +346,7 @@ export function CityMap({
           width: 24px;
           height: 24px;
           border-radius: 9999px;
-          background: ${activeRoute.isPremium ? "#7c3aed" : "#2563eb"};
+          background: #2563eb;
           color: #fff;
           font-size: 11px;
           font-weight: 800;
@@ -448,9 +441,6 @@ export function CityMap({
         <span className="text-slate-300">|</span>
         <span className="inline-flex items-center gap-1 text-amber-700 font-semibold">
           ★ Промо
-        </span>
-        <span className="inline-flex items-center gap-1 text-violet-700 font-semibold">
-          ♛ Plus
         </span>
       </div>
     </div>

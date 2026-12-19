@@ -10,7 +10,6 @@ import {
   Sparkles,
   Eye,
   EyeOff,
-  Crown,
   Calendar,
 } from "lucide-react";
 import {
@@ -175,13 +174,6 @@ export function PlacesTableClient({ rows }: { rows: AdminPlaceRow[] }) {
                         <Sparkles className="w-3 h-3" />
                         {row.isPromoted ? row.promoLabel || "Промо" : "Без промо"}
                       </button>
-
-                      {row.isPremiumOnly && (
-                        <span className="inline-flex items-center gap-0.5 rounded-full bg-violet-100 px-2 py-0.5 text-[10px] font-bold text-violet-800">
-                          <Crown className="w-3 h-3" />
-                          Plus
-                        </span>
-                      )}
 
                       {row.offersCount > 0 && (
                         <span className="rounded-full bg-indigo-50 px-2 py-0.5 text-[10px] font-semibold text-indigo-700">

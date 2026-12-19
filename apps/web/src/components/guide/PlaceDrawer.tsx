@@ -21,7 +21,6 @@ import {
 import type { SerializedPlace, SerializedOffer } from "@coolplaces/database";
 import {
   CategoryBadge,
-  PlusBadge,
   PromotedBadge,
 } from "@/components/monetization/Badges";
 
@@ -30,7 +29,6 @@ interface PlaceDrawerProps {
   onClose: () => void;
   isSaved: boolean;
   onToggleSave: (placeId: string) => void;
-  onOpenPlusModal: () => void;
 }
 
 export function PlaceDrawer({
@@ -38,7 +36,6 @@ export function PlaceDrawer({
   onClose,
   isSaved,
   onToggleSave,
-  onOpenPlusModal,
 }: PlaceDrawerProps) {
   const [selectedOffer, setSelectedOffer] = useState<SerializedOffer | null>(
     null
@@ -101,9 +98,6 @@ export function PlaceDrawer({
           <div className="flex flex-wrap items-center gap-1.5 mb-1.5">
             <CategoryBadge category={place.category} singular />
             {place.isPromoted && <PromotedBadge label={place.promoLabel} />}
-            {place.isPremiumOnly && (
-              <PlusBadge onClick={onOpenPlusModal} label="Секретное · Plus" />
-            )}
           </div>
           <h2 className="text-base sm:text-lg font-bold text-white leading-snug">
             {place.title}
@@ -148,25 +142,6 @@ export function PlaceDrawer({
                 Вход: {formatKzt(place.eventDetail.minTicketPriceKzt)}
               </span>
             </div>
-          </div>
-        )}
-
-        {/* Premium notice if exclusive */}
-        {place.isPremiumOnly && (
-          <div className="rounded-2xl bg-indigo-50 border border-indigo-200 p-3.5 flex items-center justify-between gap-3">
-            <div className="text-xs text-indigo-950">
-              <p className="font-bold">Локация из закрытой подборки Plus</p>
-              <p className="text-[11px] text-indigo-700 mt-0.5">
-                Подробные советы куратора и аудиомаршрут доступны по подписке.
-              </p>
-            </div>
-            <button
-              type="button"
-              onClick={onOpenPlusModal}
-              className="shrink-0 rounded-xl bg-indigo-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-indigo-700 transition"
-            >
-              О Plus
-            </button>
           </div>
         )}
 

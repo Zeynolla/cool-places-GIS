@@ -1,6 +1,6 @@
 "use client";
 
-import { Crown, Sparkles, Calendar, Coffee, Mountain, Landmark } from "lucide-react";
+import { Sparkles, Calendar, Coffee, Mountain, Landmark } from "lucide-react";
 import { PLACE_CATEGORIES, type PlaceCategory } from "@coolplaces/database/city";
 
 export function CategoryIcon({
@@ -50,25 +50,5 @@ export function PromotedBadge({ label }: { label?: string | null }) {
       <Sparkles className="w-3 h-3" />
       {label || "Промо"}
     </span>
-  );
-}
-
-export function PlusBadge({
-  onClick,
-  label = "Plus",
-}: {
-  onClick?: () => void;
-  label?: string;
-}) {
-  const Component = onClick ? "button" : "span";
-  return (
-    <Component
-      type={onClick ? "button" : undefined}
-      onClick={onClick}
-      className="inline-flex items-center gap-1 rounded-full bg-gradient-to-r from-indigo-600 to-violet-600 px-2.5 py-0.5 text-[11px] font-semibold text-white shadow-sm hover:opacity-95 transition"
-    >
-      <Crown className="w-3 h-3" />
-      {label}
-    </Component>
   );
 }

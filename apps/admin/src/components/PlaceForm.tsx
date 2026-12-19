@@ -86,10 +86,9 @@ export function PlaceForm({
   const [tagsText, setTagsText] = useState(initialData.tagsText);
   const [isPublished, setIsPublished] = useState(initialData.isPublished);
 
-  // Monetization
+  // Monetization (Ads / Promoted placement)
   const [isPromoted, setIsPromoted] = useState(initialData.isPromoted);
   const [promoLabel, setPromoLabel] = useState(initialData.promoLabel);
-  const [isPremiumOnly, setIsPremiumOnly] = useState(initialData.isPremiumOnly);
   const [offers, setOffers] = useState<OfferInput[]>(initialData.offers);
 
   // Event schedule
@@ -172,7 +171,7 @@ export function PlaceForm({
           isPublished,
           isPromoted,
           promoLabel,
-          isPremiumOnly,
+          isPremiumOnly: false,
           hasEventDetail,
           eventStartsAt: eventStartsAt || undefined,
           eventEndsAt: eventEndsAt || undefined,
@@ -691,12 +690,12 @@ export function PlaceForm({
             </div>
           </section>
 
-          {/* Ads & Plus Monetization Flags */}
+          {/* Ads / Promoted Monetization */}
           <section className="rounded-2xl bg-white border border-amber-200 p-5 shadow-2xs space-y-4">
             <div className="flex items-center gap-2">
               <Sparkles className="w-4 h-4 text-amber-500" />
               <h2 className="text-sm font-bold text-slate-900">
-                Рекламное продвижение и подписка Plus
+                Рекламное продвижение места / события
               </h2>
             </div>
 
@@ -709,7 +708,7 @@ export function PlaceForm({
               />
               <div className="text-xs">
                 <p className="font-bold text-slate-900">
-                  Встроенная реклама (Promoted-пин на карте)
+                  Рекламное выделение (Promoted-пин на карте)
                 </p>
                 <p className="text-slate-600 mt-0.5">
                   Выделяет точку золотым маркером на карте и поднимает в топ списка выдачи.
@@ -731,23 +730,6 @@ export function PlaceForm({
                 />
               </div>
             )}
-
-            <label className="flex items-start gap-3 rounded-xl bg-indigo-50/70 border border-indigo-200/80 p-3 cursor-pointer">
-              <input
-                type="checkbox"
-                checked={isPremiumOnly}
-                onChange={(e) => setIsPremiumOnly(e.target.checked)}
-                className="mt-0.5 rounded border-indigo-400 text-indigo-600"
-              />
-              <div className="text-xs">
-                <p className="font-bold text-slate-900">
-                  Эксклюзив подписки CoolPlaces Plus
-                </p>
-                <p className="text-slate-600 mt-0.5">
-                  Помечает локацию короной <code>Plus</code> как секретное место для премиум-подписчиков.
-                </p>
-              </div>
-            </label>
           </section>
         </div>
       </div>
