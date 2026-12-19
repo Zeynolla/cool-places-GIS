@@ -109,6 +109,7 @@ export function MapboxCityMap({
   const [is3D, setIs3D] = useState<boolean>(true);
   const [lightMode, setLightMode] = useState<LightMode>("auto");
   const [mapLoaded, setMapLoaded] = useState<boolean>(false);
+  const [mapError, setMapError] = useState<string | null>(null);
 
   const resolvedPreset: LightPreset = useMemo(
     () => resolveAlmatyLightPreset(lightMode),
@@ -229,25 +230,21 @@ export function MapboxCityMap({
     mapboxgl.accessToken = accessToken;
 
     const map = new mapboxgl.Map({
+      accessToken,
       container: containerRef.current,
       style: "mapbox://styles/mapbox/standard",
       config: {
         basemap: {
           lightPreset: resolvedPresetRef.current,
           showPointOfInterestLabels: false,
-          showTransitLabels: true,
-          showPlaceLabels: true,
-          showRoadLabels: true,
-          show3dObjects: true,
         },
       },
       center: [ALMATY_CONFIG.center.lng, ALMATY_CONFIG.center.lat],
-      zoom: 13.5,
+      zoom: 13.8,
       pitch: 50,
       bearing: -12,
       maxPitch: 75,
       antialias: true,
-      language: "ru",
     });
 
     const emitBounds = () => {
@@ -257,22 +254,19 @@ export function MapboxCityMap({
       onBoundsChange([b.getWest(), b.getSouth(), b.getEast(), b.getNorth()]);
     };
 
-    map.on("style.load", () => {
-      // Enable real 3D terrain for Zailiyskiy Alatau mountains (Medeu, Kok-Tobe)
-      if (!map.getSource("mapbox-dem")) {
-        map.addSource("mapbox-dem", {
-          type: "raster-dem",
-          url: "mapbox://mapbox.mapbox-terrain-dem-v1",
-          tileSize: 512,
-          maxzoom: 14,
-        });
-      }
-      map.setTerrain({ source: "mapbox-dem", exaggeration: 1.35 });
+    map.on("load", () => {
+      map.resize();
+      setMapLoaded(true);
+      setMapError(null);
+      emitBounds();
     });
 
-    map.on("load", () => {
-      setMapLoaded(true);
-      emitBounds();
+    map.on("error", (e) => {
+      const msg = e?.error?.message;
+      if (msg) {
+        console.error("[MapboxCityMap]", msg);
+        setMapError(msg);
+      }
     });
 
     map.on("moveend", emitBounds);
@@ -517,6 +511,12 @@ export function MapboxCityMap({
       }`}
     >
       <div ref={containerRef} className="h-full w-full" />
+
+      {mapError && (
+        <div className="absolute left-3 top-3 z-30 max-w-sm rounded-xl bg-rose-950/90 text-rose-100 border border-rose-500/40 px-3.5 py-2.5 text-xs shadow-lg">
+          <strong>Ошибка загрузки Mapbox:</strong> {mapError}
+        </div>
+      )}
 
       {/* Top-right floating map controls */}
       <div
