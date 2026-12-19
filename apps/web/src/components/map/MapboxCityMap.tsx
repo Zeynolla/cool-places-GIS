@@ -13,6 +13,7 @@ import {
   Sunset,
   Moon,
   Clock,
+  Layers,
 } from "lucide-react";
 import { ALMATY_CONFIG, PLACE_CATEGORIES } from "@coolplaces/database/city";
 import type { SerializedPlace, SerializedRoute } from "@coolplaces/database";
@@ -47,8 +48,8 @@ function resolveAlmatyLightPreset(mode: LightMode): LightPreset {
     }).format(new Date());
     const hour = Number(hourStr);
     if (hour >= 5 && hour < 8) return "dawn";
-    if (hour >= 8 && hour < 17) return "day";
-    if (hour >= 17 && hour < 20) return "dusk";
+    if (hour >= 8 && hour < 19) return "day";
+    if (hour >= 19 && hour < 21) return "dusk";
     return "night";
   } catch {
     return "day";
@@ -159,7 +160,8 @@ export function MapboxCityMap({
   const routeMarkersRef = useRef<MapboxMarker[]>([]);
 
   const [is3D, setIs3D] = useState<boolean>(true);
-  const [lightMode, setLightMode] = useState<LightMode>("auto");
+  const [lightMode, setLightMode] = useState<LightMode>("day");
+  const [satelliteMode, setSatelliteMode] = useState<boolean>(false);
   const [mapLoaded, setMapLoaded] = useState<boolean>(false);
   const [mapError, setMapError] = useState<string | null>(null);
 
@@ -183,6 +185,11 @@ export function MapboxCityMap({
 
   const resolvedPresetRef = useRef(resolvedPreset);
   resolvedPresetRef.current = resolvedPreset;
+
+  const activeRouteRef = useRef(activeRoute);
+  activeRouteRef.current = activeRoute;
+
+  const isFirstStyleMountRef = useRef(true);
 
   const renderRouteOnMap = useCallback(
     (map: MapboxMap, route: SerializedRoute | null) => {
@@ -305,6 +312,7 @@ export function MapboxCityMap({
           bearing: -12,
           maxPitch: 75,
           antialias: true,
+          language: "ru",
         });
 
         const emitBounds = () => {
@@ -313,6 +321,26 @@ export function MapboxCityMap({
           if (!b) return;
           onBoundsChange([b.getWest(), b.getSouth(), b.getEast(), b.getNorth()]);
         };
+
+        map.on("style.load", () => {
+          try {
+            map.setConfigProperty(
+              "basemap",
+              "lightPreset",
+              resolvedPresetRef.current
+            );
+            map.setConfigProperty(
+              "basemap",
+              "showPointOfInterestLabels",
+              false
+            );
+          } catch {
+            // ignore during transition
+          }
+          if (activeRouteRef.current) {
+            renderRouteOnMap(map, activeRouteRef.current);
+          }
+        });
 
         map.on("load", () => {
           map.resize();
@@ -361,6 +389,21 @@ export function MapboxCityMap({
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [accessToken]);
+
+  // Switch between Mapbox Standard 3D and Mapbox Standard Satellite 3D
+  useEffect(() => {
+    if (isFirstStyleMountRef.current) {
+      isFirstStyleMountRef.current = false;
+      return;
+    }
+    const map = mapRef.current;
+    if (!map) return;
+    map.setStyle(
+      satelliteMode
+        ? "mapbox://styles/mapbox/standard-satellite"
+        : "mapbox://styles/mapbox/standard"
+    );
+  }, [satelliteMode]);
 
   // Smoothly switch Mapbox Standard lighting preset without reloading style
   useEffect(() => {
@@ -627,6 +670,20 @@ export function MapboxCityMap({
             );
           })}
         </div>
+
+        <button
+          type="button"
+          onClick={() => setSatelliteMode((v) => !v)}
+          className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-semibold shadow-md border transition ${
+            satelliteMode
+              ? "bg-emerald-600 text-white border-emerald-500"
+              : "bg-white/95 text-slate-800 border-slate-200 hover:bg-white"
+          }`}
+          title="Переключить 3D-карту и фотореалистичный Спутник 3D"
+        >
+          <Layers className="w-3.5 h-3.5" />
+          {satelliteMode ? "Спутник 3D" : "3D Карта"}
+        </button>
 
         <button
           type="button"
