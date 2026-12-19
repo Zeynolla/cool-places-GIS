@@ -255,15 +255,27 @@ export function CityMap({
     }
 
     const map = mapRef.current;
-    if (!map || !mapLoaded || !selectedPlaceId) return;
+    if (!map || !mapLoaded) return;
+
+    if (!selectedPlaceId) {
+      map.easeTo({
+        padding: { left: 0, right: 0, top: 0, bottom: 0 },
+        duration: 350,
+      });
+      return;
+    }
 
     const target = markersMapRef.current.get(selectedPlaceId)?.place;
     if (!target) return;
+
+    const leftPadding =
+      typeof window !== "undefined" && window.innerWidth >= 768 ? 410 : 0;
 
     map.flyTo({
       center: [target.lng, target.lat],
       zoom: Math.max(map.getZoom(), 14.2),
       pitch: is3D ? 45 : 0,
+      padding: { left: leftPadding, right: 24, top: 24, bottom: 24 },
       duration: 750,
       essential: true,
     });

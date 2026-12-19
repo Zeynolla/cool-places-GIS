@@ -649,7 +649,7 @@ export function GuideExplorer({
         <main
           className={`${
             mobileView === "LIST" ? "hidden md:block" : "block"
-          } flex-1 h-full relative`}
+          } flex-1 h-full relative isolate z-10`}
         >
           <CityMap
             places={filteredPlaces}
@@ -672,7 +672,7 @@ export function GuideExplorer({
               className="md:hidden fixed inset-0 bg-slate-950/35 z-30"
               aria-hidden="true"
             />
-            <div className="fixed inset-x-0 bottom-0 h-[76vh] z-40 md:z-30 md:absolute md:inset-x-auto md:left-[362px] lg:left-[412px] xl:left-[442px] md:top-3 md:bottom-3 md:h-auto md:w-[360px] lg:w-[390px]">
+            <div className="fixed inset-x-0 bottom-0 h-[76vh] z-40 md:z-40 md:absolute md:inset-x-auto md:left-[362px] lg:left-[412px] xl:left-[442px] md:top-3 md:bottom-3 md:h-auto md:w-[360px] lg:w-[390px]">
               <PlaceDrawer
                 key={selectedPlace.id}
                 place={selectedPlace}
