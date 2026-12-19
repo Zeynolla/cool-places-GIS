@@ -80,6 +80,9 @@ export function CityMap({
   const selectedPlaceIdRef = useRef(selectedPlaceId);
   selectedPlaceIdRef.current = selectedPlaceId;
 
+  const is3DRef = useRef(is3D);
+  is3DRef.current = is3D;
+
   // Initialize MapLibre GL
   useEffect(() => {
     if (!containerRef.current || mapRef.current) return;
@@ -267,12 +270,12 @@ export function CityMap({
     map.flyTo({
       center: [target.lng, target.lat],
       zoom: Math.max(map.getZoom(), 14.2),
-      pitch: is3D ? 45 : 0,
+      pitch: is3DRef.current ? 45 : 0,
       padding: { left: leftPadding, right: 24, top: 24, bottom: 24 },
       duration: 750,
       essential: true,
     });
-  }, [selectedPlaceId, mapLoaded, is3D]);
+  }, [selectedPlaceId, mapLoaded]);
 
   // Render active walking route polyline + numbered stop badges
   useEffect(() => {
@@ -381,9 +384,10 @@ export function CityMap({
     setIs3D(next);
     if (map) {
       map.easeTo({
-        pitch: next ? 45 : 0,
+        pitch: next ? 50 : 0,
         bearing: next ? -12 : 0,
-        duration: 600,
+        duration: 550,
+        essential: true,
       });
     }
   };
@@ -391,12 +395,17 @@ export function CityMap({
   const handleResetAlmaty = () => {
     const map = mapRef.current;
     if (!map) return;
+    if (selectedPlaceIdRef.current) {
+      onClearSelectionRef.current();
+    }
     map.flyTo({
       center: [ALMATY_CONFIG.center.lng, ALMATY_CONFIG.center.lat],
-      zoom: ALMATY_CONFIG.defaultZoom,
-      pitch: is3D ? ALMATY_CONFIG.defaultPitch : 0,
-      bearing: -8,
-      duration: 850,
+      zoom: 13.0,
+      pitch: is3DRef.current ? map.getPitch() : 0,
+      bearing: 0,
+      padding: { left: 0, right: 0, top: 0, bottom: 0 },
+      duration: 750,
+      essential: true,
     });
   };
 
