@@ -28,7 +28,7 @@ jobs:
           cache: "npm"
 
       - name: Install Vercel CLI
-        run: npm install -g vercel@41
+        run: npm install -g vercel@69.5.1
 
       - name: Pull Vercel Production Environment
         run: vercel pull --yes --environment=production --token="$VERCEL_TOKEN"
@@ -57,7 +57,7 @@ jobs:
           cache: "npm"
 
       - name: Install Vercel CLI
-        run: npm install -g vercel@41
+        run: npm install -g vercel@69.5.1
 
       - name: Pull Vercel Production Environment
         run: vercel pull --yes --environment=production --token="$VERCEL_TOKEN"
