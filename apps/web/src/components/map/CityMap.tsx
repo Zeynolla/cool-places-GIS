@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import maplibregl from "maplibre-gl";
-import { Compass, Mountain, RotateCcw } from "lucide-react";
+import { Compass, Mountain, RotateCcw, Plus, Minus } from "lucide-react";
 import {
   ALMATY_CONFIG,
   PLACE_CATEGORIES,
@@ -96,13 +96,6 @@ export function CityMap({
       bearing: -8,
       maxPitch: 65,
     });
-
-    map.addControl(
-      new maplibregl.NavigationControl({
-        visualizePitch: true,
-      }),
-      "bottom-right"
-    );
 
     const emitBounds = () => {
       if (!onBoundsChange) return;
@@ -409,6 +402,14 @@ export function CityMap({
     });
   };
 
+  const handleZoomIn = () => {
+    mapRef.current?.zoomIn({ duration: 250 });
+  };
+
+  const handleZoomOut = () => {
+    mapRef.current?.zoomOut({ duration: 250 });
+  };
+
   return (
     <div className="relative h-full w-full overflow-hidden bg-slate-200">
       <div ref={containerRef} className="h-full w-full" />
@@ -416,7 +417,7 @@ export function CityMap({
       {/* Top-right floating map controls */}
       <div
         data-map-controls="true"
-        className="absolute right-3 top-3 z-20 flex flex-col gap-2"
+        className="absolute right-3 top-3 z-20 flex flex-col items-end gap-2"
       >
         <button
           type="button"
@@ -428,19 +429,42 @@ export function CityMap({
           Центр Алматы
         </button>
 
-        <button
-          type="button"
-          onClick={handleToggle3D}
-          className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-semibold shadow-md border transition ${
-            is3D
-              ? "bg-slate-900 text-white border-slate-900"
-              : "bg-white/95 text-slate-800 border-slate-200 hover:bg-white"
-          }`}
-          title="Переключить 3D-наклон с видом на предгорья Алатау"
-        >
-          <Mountain className="w-3.5 h-3.5" />
-          {is3D ? "3D Панорама" : "2D Карта"}
-        </button>
+        <div className="flex items-center gap-1.5">
+          <div className="inline-flex items-center rounded-xl bg-white/95 backdrop-blur-xs shadow-md border border-slate-200 overflow-hidden">
+            <button
+              type="button"
+              onClick={handleZoomIn}
+              className="p-2 text-slate-800 hover:bg-slate-100 transition border-r border-slate-200"
+              title="Приблизить"
+              aria-label="Приблизить карту"
+            >
+              <Plus className="w-3.5 h-3.5" />
+            </button>
+            <button
+              type="button"
+              onClick={handleZoomOut}
+              className="p-2 text-slate-800 hover:bg-slate-100 transition"
+              title="Отдалить"
+              aria-label="Отдалить карту"
+            >
+              <Minus className="w-3.5 h-3.5" />
+            </button>
+          </div>
+
+          <button
+            type="button"
+            onClick={handleToggle3D}
+            className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-semibold shadow-md border transition ${
+              is3D
+                ? "bg-slate-900 text-white border-slate-900"
+                : "bg-white/95 text-slate-800 border-slate-200 hover:bg-white"
+            }`}
+            title="Переключить 3D-наклон с видом на предгорья Алатау"
+          >
+            <Mountain className="w-3.5 h-3.5" />
+            {is3D ? "3D Панорама" : "2D Карта"}
+          </button>
+        </div>
       </div>
 
       {/* Bottom-left legend */}
