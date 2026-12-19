@@ -165,9 +165,10 @@ export function GuideExplorer({
         return;
       }
 
-      // Let MapLibre handle map clicks (so dragging/panning or clicking zoom controls doesn't prematurely close)
+      // Let MapLibre / Mapbox handle map clicks (so dragging/panning or clicking zoom controls doesn't prematurely close)
       if (
         target.closest(".maplibregl-map") ||
+        target.closest(".mapboxgl-map") ||
         target.closest("[data-map-controls]")
       ) {
         return;

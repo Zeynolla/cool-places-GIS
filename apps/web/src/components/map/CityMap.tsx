@@ -8,6 +8,7 @@ import {
   PLACE_CATEGORIES,
 } from "@coolplaces/database/city";
 import type { SerializedPlace, SerializedRoute } from "@coolplaces/database";
+import { MapboxCityMap } from "./MapboxCityMap";
 
 interface CityMapProps {
   places: SerializedPlace[];
@@ -56,7 +57,15 @@ function applyMarkerVisualState(item: ManagedMarker, isSelected: boolean) {
   labelEl.style.maxWidth = isSelected ? "175px" : "115px";
 }
 
-export function CityMap({
+export function CityMap(props: CityMapProps) {
+  const mapboxToken = process.env.NEXT_PUBLIC_MAPBOX_TOKEN?.trim() || "";
+  if (mapboxToken.startsWith("pk.")) {
+    return <MapboxCityMap {...props} accessToken={mapboxToken} />;
+  }
+  return <MapLibreFallbackCityMap {...props} />;
+}
+
+function MapLibreFallbackCityMap({
   places,
   selectedPlaceId,
   onSelectPlace,
