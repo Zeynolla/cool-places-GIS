@@ -31,13 +31,13 @@ jobs:
         run: npm install -g vercel@41
 
       - name: Pull Vercel Production Environment
-        run: vercel pull --yes --environment=production
+        run: vercel pull --yes --environment=production --token="$VERCEL_TOKEN"
 
       - name: Build Public Guide
-        run: vercel build --prod
+        run: vercel build --prod --token="$VERCEL_TOKEN"
 
       - name: Deploy Public Guide to Production
-        run: vercel deploy --prebuilt --prod
+        run: vercel deploy --prebuilt --prod --token="$VERCEL_TOKEN"
 
   deploy-admin:
     name: Deploy Admin Site (apps/admin)
@@ -60,10 +60,10 @@ jobs:
         run: npm install -g vercel@41
 
       - name: Pull Vercel Production Environment
-        run: vercel pull --yes --environment=production
+        run: vercel pull --yes --environment=production --token="$VERCEL_TOKEN"
 
       - name: Build Admin Site
-        run: vercel build --prod
+        run: vercel build --prod --token="$VERCEL_TOKEN"
 
       - name: Deploy Admin Site to Production
-        run: vercel deploy --prebuilt --prod
+        run: vercel deploy --prebuilt --prod --token="$VERCEL_TOKEN"
