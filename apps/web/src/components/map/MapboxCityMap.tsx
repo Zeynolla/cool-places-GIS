@@ -1,8 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import mapboxgl from "mapbox-gl";
-import "mapbox-gl/dist/mapbox-gl.css";
+import type { Map as MapboxMap, Marker as MapboxMarker } from "mapbox-gl";
 import {
   Compass,
   Mountain,
@@ -56,8 +55,59 @@ function resolveAlmatyLightPreset(mode: LightMode): LightPreset {
   }
 }
 
+const MAPBOX_GL_VERSION = "3.12.0";
+
+type MapboxGlNamespace = typeof import("mapbox-gl").default;
+
+declare global {
+  interface Window {
+    mapboxgl?: MapboxGlNamespace;
+  }
+}
+
+let mapboxCdnPromise: Promise<MapboxGlNamespace> | null = null;
+
+function loadMapboxGlFromCdn(): Promise<MapboxGlNamespace> {
+  if (typeof window === "undefined") {
+    return Promise.reject(new Error("Window is undefined"));
+  }
+  if (window.mapboxgl) {
+    return Promise.resolve(window.mapboxgl);
+  }
+  if (mapboxCdnPromise) {
+    return mapboxCdnPromise;
+  }
+
+  mapboxCdnPromise = new Promise<MapboxGlNamespace>((resolve, reject) => {
+    const cssId = "mapbox-gl-cdn-css";
+    if (!document.getElementById(cssId)) {
+      const link = document.createElement("link");
+      link.id = cssId;
+      link.rel = "stylesheet";
+      link.href = `https://api.mapbox.com/mapbox-gl-js/v${MAPBOX_GL_VERSION}/mapbox-gl.css`;
+      document.head.appendChild(link);
+    }
+
+    const script = document.createElement("script");
+    script.src = `https://api.mapbox.com/mapbox-gl-js/v${MAPBOX_GL_VERSION}/mapbox-gl.js`;
+    script.async = true;
+    script.onload = () => {
+      if (window.mapboxgl) {
+        resolve(window.mapboxgl);
+      } else {
+        reject(new Error("Mapbox GL JS loaded without window.mapboxgl"));
+      }
+    };
+    script.onerror = () =>
+      reject(new Error("Не удалось загрузить Mapbox GL JS с CDN Mapbox"));
+    document.head.appendChild(script);
+  });
+
+  return mapboxCdnPromise;
+}
+
 interface ManagedMarker {
-  marker: mapboxgl.Marker;
+  marker: MapboxMarker;
   el: HTMLButtonElement;
   pillEl: HTMLDivElement;
   labelEl: HTMLSpanElement;
@@ -103,9 +153,10 @@ export function MapboxCityMap({
   onBoundsChange,
 }: MapboxCityMapProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
-  const mapRef = useRef<mapboxgl.Map | null>(null);
+  const mapboxNsRef = useRef<MapboxGlNamespace | null>(null);
+  const mapRef = useRef<MapboxMap | null>(null);
   const markersMapRef = useRef<Map<string, ManagedMarker>>(new Map());
-  const routeMarkersRef = useRef<mapboxgl.Marker[]>([]);
+  const routeMarkersRef = useRef<MapboxMarker[]>([]);
 
   const [is3D, setIs3D] = useState<boolean>(true);
   const [lightMode, setLightMode] = useState<LightMode>("auto");
@@ -134,7 +185,9 @@ export function MapboxCityMap({
   resolvedPresetRef.current = resolvedPreset;
 
   const renderRouteOnMap = useCallback(
-    (map: mapboxgl.Map, route: SerializedRoute | null) => {
+    (map: MapboxMap, route: SerializedRoute | null) => {
+      const mb = mapboxNsRef.current;
+      if (!mb) return;
       const sourceId = "active-walking-route";
       const layerGlowId = "active-walking-route-glow";
       const layerLineId = "active-walking-route-line";
@@ -206,13 +259,13 @@ export function MapboxCityMap({
             pointer-events: none;
           ">${stop.orderIndex}</div>
         `;
-        const m = new mapboxgl.Marker({ element: stopEl })
+        const m = new mb.Marker({ element: stopEl })
           .setLngLat([stop.place.lng, stop.place.lat])
           .addTo(map);
         routeMarkersRef.current.push(m);
       }
 
-      const bounds = new mapboxgl.LngLatBounds(
+      const bounds = new mb.LngLatBounds(
         coordinates[0] as [number, number],
         coordinates[0] as [number, number]
       );
@@ -224,74 +277,87 @@ export function MapboxCityMap({
     []
   );
 
-  // Initialize Mapbox GL JS v3 with Mapbox Standard 3D + real mountain terrain
+  // Initialize Mapbox GL JS v3 from official CDN (bypasses Next.js SWC worker minification)
   useEffect(() => {
     if (!containerRef.current || mapRef.current) return;
-
-    mapboxgl.accessToken = accessToken;
-    mapboxgl.workerUrl = "/mapbox-gl-csp-worker.js";
-
-    const map = new mapboxgl.Map({
-      accessToken,
-      container: containerRef.current,
-      style: "mapbox://styles/mapbox/standard",
-      config: {
-        basemap: {
-          lightPreset: resolvedPresetRef.current,
-          showPointOfInterestLabels: false,
-        },
-      },
-      center: [ALMATY_CONFIG.center.lng, ALMATY_CONFIG.center.lat],
-      zoom: 13.8,
-      pitch: 50,
-      bearing: -12,
-      maxPitch: 75,
-      antialias: true,
-    });
-
-    const emitBounds = () => {
-      if (!onBoundsChange) return;
-      const b = map.getBounds();
-      if (!b) return;
-      onBoundsChange([b.getWest(), b.getSouth(), b.getEast(), b.getNorth()]);
-    };
-
-    map.on("load", () => {
-      map.resize();
-      setMapLoaded(true);
-      setMapError(null);
-      emitBounds();
-    });
-
-    map.on("error", (e) => {
-      const msg = e?.error?.message;
-      if (msg) {
-        console.error("[MapboxCityMap]", msg);
-        setMapError(msg);
-      }
-    });
-
-    map.on("moveend", emitBounds);
-
-    map.on("click", (e) => {
-      const target = e.originalEvent?.target as HTMLElement | null;
-      if (target?.closest("[data-place-marker]")) {
-        return;
-      }
-      if (selectedPlaceIdRef.current) {
-        onClearSelectionRef.current();
-      }
-    });
-
-    mapRef.current = map;
+    let cancelled = false;
     const markersStore = markersMapRef.current;
 
+    loadMapboxGlFromCdn()
+      .then((mb) => {
+        if (cancelled || !containerRef.current || mapRef.current) return;
+        mapboxNsRef.current = mb;
+        mb.accessToken = accessToken;
+
+        const map = new mb.Map({
+          accessToken,
+          container: containerRef.current,
+          style: "mapbox://styles/mapbox/standard",
+          config: {
+            basemap: {
+              lightPreset: resolvedPresetRef.current,
+              showPointOfInterestLabels: false,
+            },
+          },
+          center: [ALMATY_CONFIG.center.lng, ALMATY_CONFIG.center.lat],
+          zoom: 13.8,
+          pitch: 50,
+          bearing: -12,
+          maxPitch: 75,
+          antialias: true,
+        });
+
+        const emitBounds = () => {
+          if (!onBoundsChange) return;
+          const b = map.getBounds();
+          if (!b) return;
+          onBoundsChange([b.getWest(), b.getSouth(), b.getEast(), b.getNorth()]);
+        };
+
+        map.on("load", () => {
+          map.resize();
+          setMapLoaded(true);
+          setMapError(null);
+          emitBounds();
+        });
+
+        map.on("error", (e) => {
+          const msg = e?.error?.message;
+          if (msg) {
+            console.error("[MapboxCityMap]", msg);
+            setMapError(msg);
+          }
+        });
+
+        map.on("moveend", emitBounds);
+
+        map.on("click", (e) => {
+          const target = e.originalEvent?.target as HTMLElement | null;
+          if (target?.closest("[data-place-marker]")) {
+            return;
+          }
+          if (selectedPlaceIdRef.current) {
+            onClearSelectionRef.current();
+          }
+        });
+
+        mapRef.current = map;
+      })
+      .catch((err) => {
+        if (!cancelled) {
+          setMapError(err instanceof Error ? err.message : String(err));
+        }
+      });
+
     return () => {
+      cancelled = true;
       markersStore.forEach((m) => m.marker.remove());
       markersStore.clear();
       routeMarkersRef.current.forEach((m) => m.remove());
-      map.remove();
-      mapRef.current = null;
+      if (mapRef.current) {
+        mapRef.current.remove();
+        mapRef.current = null;
+      }
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [accessToken]);
@@ -317,7 +383,8 @@ export function MapboxCityMap({
   // Sync markers with `places` list
   useEffect(() => {
     const map = mapRef.current;
-    if (!map || !mapLoaded) return;
+    const mb = mapboxNsRef.current;
+    if (!map || !mb || !mapLoaded) return;
 
     const nextIds = new Set(places.map((p) => p.id));
 
@@ -400,7 +467,7 @@ export function MapboxCityMap({
       el.appendChild(pillEl);
 
       const managed: ManagedMarker = {
-        marker: new mapboxgl.Marker({ element: el, anchor: "center" })
+        marker: new mb.Marker({ element: el, anchor: "center" })
           .setLngLat([place.lng, place.lat])
           .addTo(map),
         el,
