@@ -25,6 +25,7 @@ export interface MapboxCityMapProps {
   onClearSelection: () => void;
   activeRoute: SerializedRoute | null;
   onBoundsChange?: (bbox: [number, number, number, number]) => void;
+  theme?: "light" | "dark";
 }
 
 type LightPreset = "dawn" | "day" | "dusk" | "night";
@@ -151,6 +152,7 @@ export function MapboxCityMap({
   onClearSelection,
   activeRoute,
   onBoundsChange,
+  theme = "light",
 }: MapboxCityMapProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const mapboxNsRef = useRef<MapboxGlNamespace | null>(null);
@@ -159,9 +161,19 @@ export function MapboxCityMap({
   const routeMarkersRef = useRef<MapboxMarker[]>([]);
 
   const [is3D, setIs3D] = useState<boolean>(true);
-  const [lightMode, setLightMode] = useState<LightMode>("day");
+  const [lightMode, setLightMode] = useState<LightMode>(() =>
+    theme === "dark" ? "night" : "day"
+  );
   const [mapLoaded, setMapLoaded] = useState<boolean>(false);
   const [mapError, setMapError] = useState<string | null>(null);
+  const prevThemeRef = useRef(theme);
+
+  useEffect(() => {
+    if (prevThemeRef.current !== theme) {
+      prevThemeRef.current = theme;
+      setLightMode(theme === "dark" ? "night" : "day");
+    }
+  }, [theme]);
 
   const resolvedPreset: LightPreset = useMemo(
     () => resolveAlmatyLightPreset(lightMode),
@@ -655,10 +667,10 @@ export function MapboxCityMap({
         <button
           type="button"
           onClick={handleResetAlmaty}
-          className="inline-flex items-center gap-1.5 rounded-xl bg-white/95 backdrop-blur-xs px-3 py-2 text-xs font-semibold text-slate-800 shadow-md border border-slate-200 hover:bg-white transition"
+          className="inline-flex items-center gap-1.5 rounded-xl bg-white/95 dark:bg-slate-900/95 backdrop-blur-xs px-3 py-2 text-xs font-semibold text-slate-800 dark:text-slate-100 shadow-md border border-slate-200 dark:border-slate-700 hover:bg-white dark:hover:bg-slate-800 transition"
           title="Вернуться к обзору центра Алматы"
         >
-          <RotateCcw className="w-3.5 h-3.5 text-indigo-600" />
+          <RotateCcw className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" />
           Центр Алматы
         </button>
 
@@ -667,8 +679,8 @@ export function MapboxCityMap({
           onClick={handleToggle3D}
           className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-semibold shadow-md border transition ${
             is3D
-              ? "bg-slate-900 text-white border-slate-700"
-              : "bg-white/95 text-slate-800 border-slate-200 hover:bg-white"
+              ? "bg-slate-900 dark:bg-indigo-600 text-white border-slate-700 dark:border-indigo-500"
+              : "bg-white/95 dark:bg-slate-900/95 text-slate-800 dark:text-slate-100 border-slate-200 dark:border-slate-700 hover:bg-white dark:hover:bg-slate-800"
           }`}
           title="Переключить 3D-наклон с видом на предгорья Алатау"
         >
@@ -676,11 +688,11 @@ export function MapboxCityMap({
           {is3D ? "3D Панорама" : "2D Карта"}
         </button>
 
-        <div className="flex flex-col rounded-xl bg-white/95 backdrop-blur-xs shadow-md border border-slate-200 overflow-hidden">
+        <div className="flex flex-col rounded-xl bg-white/95 dark:bg-slate-900/95 backdrop-blur-xs shadow-md border border-slate-200 dark:border-slate-700 overflow-hidden">
           <button
             type="button"
             onClick={handleZoomIn}
-            className="p-2.5 text-slate-800 hover:bg-slate-100 transition border-b border-slate-200"
+            className="p-2.5 text-slate-800 dark:text-slate-100 hover:bg-slate-100 dark:hover:bg-slate-800 transition border-b border-slate-200 dark:border-slate-700"
             title="Приблизить"
             aria-label="Приблизить карту"
           >
@@ -689,7 +701,7 @@ export function MapboxCityMap({
           <button
             type="button"
             onClick={handleZoomOut}
-            className="p-2.5 text-slate-800 hover:bg-slate-100 transition"
+            className="p-2.5 text-slate-800 dark:text-slate-100 hover:bg-slate-100 dark:hover:bg-slate-800 transition"
             title="Отдалить"
             aria-label="Отдалить карту"
           >

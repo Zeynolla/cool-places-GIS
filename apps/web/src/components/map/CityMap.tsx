@@ -10,6 +10,7 @@ export interface CityMapProps {
   onClearSelection: () => void;
   activeRoute: SerializedRoute | null;
   onBoundsChange?: (bbox: [number, number, number, number]) => void;
+  theme?: "light" | "dark";
 }
 
 const DynamicMapboxCityMap = dynamic(
@@ -17,7 +18,7 @@ const DynamicMapboxCityMap = dynamic(
   {
     ssr: false,
     loading: () => (
-      <div className="h-full w-full flex items-center justify-center bg-slate-100 text-xs font-medium text-slate-500">
+      <div className="h-full w-full flex items-center justify-center bg-slate-100 dark:bg-slate-950 text-xs font-medium text-slate-500 dark:text-slate-400">
         Загрузка 3D-карты Алматы...
       </div>
     ),
@@ -29,7 +30,7 @@ const DynamicMapLibreCityMap = dynamic(
   {
     ssr: false,
     loading: () => (
-      <div className="h-full w-full flex items-center justify-center bg-slate-100 text-xs font-medium text-slate-500">
+      <div className="h-full w-full flex items-center justify-center bg-slate-100 dark:bg-slate-950 text-xs font-medium text-slate-500 dark:text-slate-400">
         Загрузка карты Алматы...
       </div>
     ),

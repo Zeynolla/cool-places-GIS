@@ -34,7 +34,7 @@ export function UserAuthControl({
             href={adminSiteUrl}
             target="_blank"
             rel="noreferrer"
-            className="inline-flex items-center gap-1 rounded-full bg-slate-900 px-2.5 py-1 text-xs font-semibold text-amber-300 hover:bg-slate-800 transition"
+            className="inline-flex items-center gap-1 rounded-full bg-slate-900 dark:bg-amber-500/20 dark:border dark:border-amber-400/35 px-2.5 py-1 text-xs font-semibold text-amber-300 hover:bg-slate-800 dark:hover:bg-amber-500/30 transition"
             title="Перейти на отдельный админ-сайт"
           >
             <ShieldCheck className="w-3.5 h-3.5" />
@@ -42,7 +42,7 @@ export function UserAuthControl({
           </a>
         )}
 
-        <div className="flex items-center gap-2 rounded-full bg-slate-100 pl-1.5 pr-2.5 py-1 border border-slate-200">
+        <div className="flex items-center gap-2 rounded-full bg-slate-100 dark:bg-slate-800 pl-1.5 pr-2.5 py-1 border border-slate-200 dark:border-slate-700">
           {user.image ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img
@@ -55,13 +55,13 @@ export function UserAuthControl({
               {(user.name || user.email || "U").slice(0, 1).toUpperCase()}
             </div>
           )}
-          <span className="text-xs font-medium text-slate-800 max-w-[100px] truncate">
+          <span className="text-xs font-medium text-slate-800 dark:text-slate-100 max-w-[100px] truncate">
             {user.name || user.email}
           </span>
           <form action={signOutUserAction}>
             <button
               type="submit"
-              className="text-slate-400 hover:text-rose-600 transition p-0.5"
+              className="text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 transition p-0.5"
               title="Выйти из аккаунта"
             >
               <LogOut className="w-3.5 h-3.5" />
@@ -78,7 +78,7 @@ export function UserAuthControl({
         <form action={signInWithGoogleAction}>
           <button
             type="submit"
-            className="inline-flex items-center gap-2 rounded-full bg-white px-3 py-1.5 text-xs font-semibold text-slate-800 shadow-xs border border-slate-200 hover:bg-slate-50 transition"
+            className="inline-flex items-center gap-2 rounded-full bg-white dark:bg-slate-800 px-3 py-1.5 text-xs font-semibold text-slate-800 dark:text-slate-100 shadow-xs border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700 transition"
           >
             <GoogleLogo />
             Войти через Google
@@ -88,7 +88,7 @@ export function UserAuthControl({
         <button
           type="button"
           onClick={() => setShowSetupHint(true)}
-          className="inline-flex items-center gap-2 rounded-full bg-white px-3 py-1.5 text-xs font-semibold text-slate-800 shadow-xs border border-slate-200 hover:bg-slate-50 transition"
+          className="inline-flex items-center gap-2 rounded-full bg-white dark:bg-slate-800 px-3 py-1.5 text-xs font-semibold text-slate-800 dark:text-slate-100 shadow-xs border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700 transition"
         >
           <GoogleLogo />
           Войти через Google
@@ -97,44 +97,44 @@ export function UserAuthControl({
 
       {showSetupHint && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/55 backdrop-blur-xs p-4">
-          <div className="relative w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl border border-slate-200">
+          <div className="relative w-full max-w-md rounded-2xl bg-white dark:bg-slate-900 p-6 shadow-2xl border border-slate-200 dark:border-slate-700">
             <button
               type="button"
               onClick={() => setShowSetupHint(false)}
-              className="absolute right-4 top-4 rounded-full p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-600"
+              className="absolute right-4 top-4 rounded-full p-1 text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-600 dark:hover:text-slate-200"
             >
               <X className="w-4 h-4" />
             </button>
-            <div className="flex items-center gap-2.5 text-slate-900">
-              <div className="rounded-xl bg-amber-100 p-2 text-amber-700">
+            <div className="flex items-center gap-2.5 text-slate-900 dark:text-slate-100">
+              <div className="rounded-xl bg-amber-100 dark:bg-amber-500/20 p-2 text-amber-700 dark:text-amber-300">
                 <KeyRound className="w-5 h-5" />
               </div>
               <div>
                 <h4 className="font-bold text-base">Подключите ключи Google OAuth</h4>
-                <p className="text-xs text-slate-500">Регистрация через Google уже встроена в сайт</p>
+                <p className="text-xs text-slate-500 dark:text-slate-400">Регистрация через Google уже встроена в сайт</p>
               </div>
             </div>
 
-            <div className="mt-4 space-y-2.5 text-xs text-slate-600 leading-relaxed">
+            <div className="mt-4 space-y-2.5 text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
               <p>
-                Откройте корневой файл <code className="bg-slate-100 px-1.5 py-0.5 rounded font-mono text-slate-800">.env</code> и укажите ваши параметры из Google Cloud Console:
+                Откройте корневой файл <code className="bg-slate-100 dark:bg-slate-800 px-1.5 py-0.5 rounded font-mono text-slate-800 dark:text-slate-200">.env</code> и укажите ваши параметры из Google Cloud Console:
               </p>
-              <pre className="rounded-xl bg-slate-900 text-slate-100 p-3 font-mono text-[11px] overflow-x-auto">
+              <pre className="rounded-xl bg-slate-900 dark:bg-slate-950 text-slate-100 p-3 font-mono text-[11px] overflow-x-auto">
 {`GOOGLE_CLIENT_ID="..."
 GOOGLE_CLIENT_SECRET="..."
 ADMIN_EMAIL="ваш_аккаунт@gmail.com"`}
               </pre>
               <p>
                 Redirect URIs в Google Cloud Console:
-                <br />• <code className="bg-slate-100 px-1 rounded">http://localhost:3000/api/auth/callback/google</code>
-                <br />• <code className="bg-slate-100 px-1 rounded">http://localhost:3001/api/auth/callback/google</code>
+                <br />• <code className="bg-slate-100 dark:bg-slate-800 px-1 rounded">http://localhost:3000/api/auth/callback/google</code>
+                <br />• <code className="bg-slate-100 dark:bg-slate-800 px-1 rounded">http://localhost:3001/api/auth/callback/google</code>
               </p>
             </div>
 
             <button
               type="button"
               onClick={() => setShowSetupHint(false)}
-              className="mt-4 w-full rounded-xl bg-slate-900 py-2 text-xs font-semibold text-white hover:bg-slate-800"
+              className="mt-4 w-full rounded-xl bg-slate-900 dark:bg-indigo-600 py-2 text-xs font-semibold text-white hover:bg-slate-800 dark:hover:bg-indigo-500"
             >
               Понятно
             </button>

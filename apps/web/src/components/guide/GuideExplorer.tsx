@@ -14,6 +14,8 @@ import {
   Clock,
   Footprints,
   X,
+  Sun,
+  Moon,
 } from "lucide-react";
 import {
   ALMATY_CONFIG,
@@ -79,6 +81,33 @@ export function GuideExplorer({
 
   const [authToast, setAuthToast] = useState<string | null>(null);
   const [mobileView, setMobileView] = useState<"MAP" | "LIST">("MAP");
+  const [theme, setTheme] = useState<"light" | "dark">("light");
+
+  useEffect(() => {
+    try {
+      const stored = localStorage.getItem("coolplaces-theme");
+      const isDark =
+        stored === "dark" ||
+        document.documentElement.classList.contains("dark");
+      setTheme(isDark ? "dark" : "light");
+      document.documentElement.classList.toggle("dark", isDark);
+    } catch {
+      // ignore storage errors
+    }
+  }, []);
+
+  const handleToggleTheme = useCallback(() => {
+    setTheme((prev) => {
+      const next = prev === "dark" ? "light" : "dark";
+      document.documentElement.classList.toggle("dark", next === "dark");
+      try {
+        localStorage.setItem("coolplaces-theme", next);
+      } catch {
+        // ignore storage errors
+      }
+      return next;
+    });
+  }, []);
 
   const activeRoute = useMemo(
     () => routes.find((r) => r.id === activeRouteId) ?? null,
@@ -223,29 +252,57 @@ export function GuideExplorer({
   );
 
   return (
-    <div className="flex flex-col h-screen w-screen overflow-hidden bg-slate-50">
+    <div className="flex flex-col h-screen w-screen overflow-hidden bg-slate-50 dark:bg-slate-950 transition-colors">
       {/* Top Navbar */}
-      <header className="h-14 shrink-0 bg-white border-b border-slate-200 px-4 flex items-center justify-between gap-3 z-30">
+      <header className="h-14 shrink-0 bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 px-4 flex items-center justify-between gap-3 z-30 transition-colors">
         <div className="flex items-center gap-2.5 min-w-0">
           <div className="h-9 w-9 rounded-xl bg-gradient-to-br from-indigo-600 to-violet-600 text-white flex items-center justify-center font-black text-sm shadow-xs shrink-0">
             CP
           </div>
           <div className="min-w-0">
             <div className="flex items-center gap-2">
-              <h1 className="text-sm sm:text-base font-extrabold tracking-tight text-slate-900 truncate">
-                CoolPlaces<span className="text-indigo-600">GIS</span>
+              <h1 className="text-sm sm:text-base font-extrabold tracking-tight text-slate-900 dark:text-white truncate">
+                CoolPlaces<span className="text-indigo-600 dark:text-indigo-400">GIS</span>
               </h1>
-              <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-700">
+              <span className="rounded-full bg-slate-100 dark:bg-slate-800 px-2 py-0.5 text-[11px] font-semibold text-slate-700 dark:text-slate-200">
                 {ALMATY_CONFIG.name}
               </span>
             </div>
-            <p className="hidden lg:block text-[11px] text-slate-500 truncate">
+            <p className="hidden lg:block text-[11px] text-slate-500 dark:text-slate-400 truncate">
               {ALMATY_CONFIG.tagline}
             </p>
           </div>
         </div>
 
         <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={handleToggleTheme}
+            className="inline-flex items-center gap-1.5 rounded-full bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 px-2.5 py-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-200/80 dark:hover:bg-slate-700 transition"
+            title={
+              theme === "dark"
+                ? "Переключить на светлую тему"
+                : "Переключить на тёмную тему"
+            }
+            aria-label={
+              theme === "dark"
+                ? "Переключить на светлую тему"
+                : "Переключить на тёмную тему"
+            }
+          >
+            {theme === "dark" ? (
+              <>
+                <Sun className="w-3.5 h-3.5 text-amber-400" />
+                <span className="hidden sm:inline">Светлая</span>
+              </>
+            ) : (
+              <>
+                <Moon className="w-3.5 h-3.5 text-indigo-600" />
+                <span className="hidden sm:inline">Тёмная</span>
+              </>
+            )}
+          </button>
+
           <UserAuthControl
             user={user}
             googleConfigured={googleConfigured}
@@ -274,11 +331,11 @@ export function GuideExplorer({
         <aside
           className={`${
             mobileView === "MAP" ? "hidden md:flex" : "flex"
-          } w-full md:w-[350px] lg:w-[400px] xl:w-[430px] shrink-0 flex-col border-r border-slate-200 bg-white z-20 h-full`}
+          } w-full md:w-[350px] lg:w-[400px] xl:w-[430px] shrink-0 flex-col border-r border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 z-20 h-full transition-colors`}
         >
           {/* Search & Mode Switcher */}
-          <div className="p-3.5 border-b border-slate-200 space-y-3 bg-white">
-            <div className="grid grid-cols-2 gap-1.5 rounded-xl bg-slate-100 p-1">
+          <div className="p-3.5 border-b border-slate-200 dark:border-slate-800 space-y-3 bg-white dark:bg-slate-900">
+            <div className="grid grid-cols-2 gap-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 p-1">
               <button
                 type="button"
                 onClick={() => {
@@ -287,11 +344,11 @@ export function GuideExplorer({
                 }}
                 className={`inline-flex items-center justify-center gap-1.5 rounded-lg py-1.5 text-xs font-bold transition ${
                   activeTab === "PLACES"
-                    ? "bg-white text-slate-900 shadow-2xs"
-                    : "text-slate-600 hover:text-slate-900"
+                    ? "bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-2xs"
+                    : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
                 }`}
               >
-                <MapPin className="w-3.5 h-3.5 text-indigo-600" />
+                <MapPin className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" />
                 Места и Ивенты ({filteredPlaces.length})
               </button>
               <button
@@ -299,11 +356,11 @@ export function GuideExplorer({
                 onClick={() => setActiveTab("ROUTES")}
                 className={`inline-flex items-center justify-center gap-1.5 rounded-lg py-1.5 text-xs font-bold transition ${
                   activeTab === "ROUTES"
-                    ? "bg-white text-slate-900 shadow-2xs"
-                    : "text-slate-600 hover:text-slate-900"
+                    ? "bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-2xs"
+                    : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
                 }`}
               >
-                <RouteIcon className="w-3.5 h-3.5 text-violet-600" />
+                <RouteIcon className="w-3.5 h-3.5 text-violet-600 dark:text-violet-400" />
                 Маршруты ({routes.length})
               </button>
             </div>
@@ -317,13 +374,13 @@ export function GuideExplorer({
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
                     placeholder="Поиск: кофе, джаз, Медеу, модернизм..."
-                    className="w-full rounded-xl border border-slate-200 bg-slate-50 pl-9 pr-8 py-2 text-xs text-slate-900 placeholder:text-slate-400 focus:bg-white focus:border-indigo-500 focus:outline-none"
+                    className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/80 pl-9 pr-8 py-2 text-xs text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:bg-white dark:focus:bg-slate-800 focus:border-indigo-500 focus:outline-none"
                   />
                   {searchQuery && (
                     <button
                       type="button"
                       onClick={() => setSearchQuery("")}
-                      className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
+                      className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
                     >
                       <X className="w-3.5 h-3.5" />
                     </button>
@@ -335,7 +392,9 @@ export function GuideExplorer({
                     const isActive = selectedCategory === tab.id;
                     const color =
                       tab.id === "ALL"
-                        ? "#0f172a"
+                        ? theme === "dark"
+                          ? "#4f46e5"
+                          : "#0f172a"
                         : PLACE_CATEGORIES[tab.id].color;
                     return (
                       <button
@@ -345,7 +404,7 @@ export function GuideExplorer({
                         className={`shrink-0 inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-semibold border transition ${
                           isActive
                             ? "text-white border-transparent shadow-2xs"
-                            : "bg-white text-slate-700 border-slate-200 hover:bg-slate-50"
+                            : "bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700"
                         }`}
                         style={isActive ? { backgroundColor: color } : undefined}
                       >
@@ -362,12 +421,12 @@ export function GuideExplorer({
                 </div>
 
                 <div className="flex items-center justify-between gap-2 pt-0.5 text-[11px]">
-                  <label className="inline-flex items-center gap-1.5 cursor-pointer text-slate-600 select-none">
+                  <label className="inline-flex items-center gap-1.5 cursor-pointer text-slate-600 dark:text-slate-400 select-none">
                     <input
                       type="checkbox"
                       checked={onlyInMapBounds}
                       onChange={(e) => setOnlyInMapBounds(e.target.checked)}
-                      className="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
+                      className="rounded border-slate-300 dark:border-slate-600 dark:bg-slate-800 text-indigo-600 focus:ring-indigo-500"
                     />
                     <SlidersHorizontal className="w-3 h-3 text-slate-400" />
                     В области карты
@@ -378,13 +437,13 @@ export function GuideExplorer({
                     onClick={() => setOnlySaved((v) => !v)}
                     className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 font-semibold transition ${
                       onlySaved
-                        ? "bg-rose-100 text-rose-700"
-                        : "text-slate-600 hover:bg-slate-100"
+                        ? "bg-rose-100 dark:bg-rose-500/20 text-rose-700 dark:text-rose-300"
+                        : "text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800"
                     }`}
                   >
                     <Heart
                       className={`w-3 h-3 ${
-                        onlySaved ? "fill-rose-600 text-rose-600" : ""
+                        onlySaved ? "fill-rose-600 text-rose-600 dark:fill-rose-400 dark:text-rose-400" : ""
                       }`}
                     />
                     Избранное ({savedIds.size})
@@ -395,14 +454,14 @@ export function GuideExplorer({
           </div>
 
           {/* Scrollable Feed */}
-          <div className="flex-1 overflow-y-auto thin-scrollbar p-3 space-y-2.5 bg-slate-50/70">
+          <div className="flex-1 overflow-y-auto thin-scrollbar p-3 space-y-2.5 bg-slate-50/70 dark:bg-slate-950/60">
             {activeTab === "PLACES" ? (
               filteredPlaces.length === 0 ? (
-                <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-center space-y-2">
-                  <p className="text-sm font-bold text-slate-800">
+                <div className="rounded-2xl border border-dashed border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 p-8 text-center space-y-2">
+                  <p className="text-sm font-bold text-slate-800 dark:text-slate-100">
                     Ничего не найдено
                   </p>
-                  <p className="text-xs text-slate-500">
+                  <p className="text-xs text-slate-500 dark:text-slate-400">
                     Попробуйте сбросить фильтры или отдалить карту Алматы.
                   </p>
                   <button
@@ -413,7 +472,7 @@ export function GuideExplorer({
                       setOnlyInMapBounds(false);
                       setOnlySaved(false);
                     }}
-                    className="mt-2 rounded-xl bg-slate-900 px-3.5 py-1.5 text-xs font-semibold text-white"
+                    className="mt-2 rounded-xl bg-slate-900 dark:bg-indigo-600 px-3.5 py-1.5 text-xs font-semibold text-white"
                   >
                     Сбросить фильтры
                   </button>
@@ -427,16 +486,16 @@ export function GuideExplorer({
                       key={place.id}
                       data-place-trigger={place.id}
                       onClick={() => handleSelectPlace(place)}
-                      className={`group cursor-pointer rounded-2xl bg-white border transition overflow-hidden ${
+                      className={`group cursor-pointer rounded-2xl bg-white dark:bg-slate-900 border transition overflow-hidden ${
                         isActive
-                          ? "border-indigo-600 ring-2 ring-indigo-500/25 shadow-md"
+                          ? "border-indigo-600 dark:border-indigo-400 ring-2 ring-indigo-500/25 shadow-md"
                           : place.isPromoted
-                            ? "border-amber-300/90 ring-1 ring-amber-200/60 shadow-2xs hover:shadow-md"
-                            : "border-slate-200/90 shadow-2xs hover:border-indigo-300 hover:shadow-md"
+                            ? "border-amber-300/90 dark:border-amber-500/50 ring-1 ring-amber-200/60 dark:ring-amber-500/20 shadow-2xs hover:shadow-md"
+                            : "border-slate-200/90 dark:border-slate-800 shadow-2xs hover:border-indigo-300 dark:hover:border-indigo-500/60 hover:shadow-md"
                       }`}
                     >
                       <div className="flex gap-3 p-2.5">
-                        <div className="relative h-[84px] w-[84px] shrink-0 rounded-xl overflow-hidden bg-slate-200">
+                        <div className="relative h-[84px] w-[84px] shrink-0 rounded-xl overflow-hidden bg-slate-200 dark:bg-slate-800">
                           {/* eslint-disable-next-line @next/next/no-img-element */}
                           <img
                             src={place.coverImage}
@@ -452,7 +511,7 @@ export function GuideExplorer({
                             className={`absolute top-1.5 right-1.5 rounded-full p-1.5 shadow-xs transition ${
                               isSaved
                                 ? "bg-rose-500 text-white"
-                                : "bg-white/90 text-slate-700 hover:bg-white"
+                                : "bg-white/90 dark:bg-slate-900/85 text-slate-700 dark:text-slate-100 hover:bg-white dark:hover:bg-slate-800"
                             }`}
                             aria-label="Сохранить"
                           >
@@ -479,20 +538,20 @@ export function GuideExplorer({
                             <h3
                               className={`text-sm font-bold leading-snug line-clamp-1 transition ${
                                 isActive
-                                  ? "text-indigo-600"
-                                  : "text-slate-900 group-hover:text-indigo-600"
+                                  ? "text-indigo-600 dark:text-indigo-400"
+                                  : "text-slate-900 dark:text-slate-100 group-hover:text-indigo-600 dark:group-hover:text-indigo-400"
                               }`}
                             >
                               {place.title}
                             </h3>
-                            <p className="mt-0.5 text-xs text-slate-500 line-clamp-2 leading-relaxed">
+                            <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400 line-clamp-2 leading-relaxed">
                               {place.shortDescription}
                             </p>
                           </div>
 
-                          <div className="mt-2 flex items-center justify-between text-[11px] text-slate-500">
+                          <div className="mt-2 flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400">
                             <div className="flex items-center gap-2">
-                              <span className="inline-flex items-center gap-0.5 font-bold text-slate-800">
+                              <span className="inline-flex items-center gap-0.5 font-bold text-slate-800 dark:text-slate-200">
                                 <Star className="w-3 h-3 fill-amber-400 text-amber-400" />
                                 {place.rating.toFixed(1)}
                               </span>
@@ -501,12 +560,12 @@ export function GuideExplorer({
                             </div>
 
                             {place.eventDetail ? (
-                              <span className="inline-flex items-center gap-1 font-semibold text-rose-600">
+                              <span className="inline-flex items-center gap-1 font-semibold text-rose-600 dark:text-rose-400">
                                 <Calendar className="w-3 h-3" />
                                 {formatKzt(place.eventDetail.minTicketPriceKzt)}
                               </span>
                             ) : place.offers.length > 0 ? (
-                              <span className="font-semibold text-indigo-600">
+                              <span className="font-semibold text-indigo-600 dark:text-indigo-400">
                                 от {formatKzt(place.offers[0].priceKzt)}
                               </span>
                             ) : (
@@ -529,27 +588,27 @@ export function GuideExplorer({
                   return (
                     <div
                       key={route.id}
-                      className={`rounded-2xl bg-white border p-4 transition shadow-2xs ${
+                      className={`rounded-2xl bg-white dark:bg-slate-900 border p-4 transition shadow-2xs ${
                         isActive
-                          ? "border-indigo-600 ring-2 ring-indigo-100"
-                          : "border-slate-200 hover:border-slate-300"
+                          ? "border-indigo-600 dark:border-indigo-400 ring-2 ring-indigo-100 dark:ring-indigo-500/20"
+                          : "border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700"
                       }`}
                     >
                       <div className="flex items-center justify-between gap-2 mb-1.5">
-                        <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wide text-indigo-600">
+                        <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wide text-indigo-600 dark:text-indigo-400">
                           <Footprints className="w-3.5 h-3.5" />
                           Маршрут · {route.stops.length} точек
                         </span>
                       </div>
 
-                      <h3 className="text-sm font-bold text-slate-900">
+                      <h3 className="text-sm font-bold text-slate-900 dark:text-white">
                         {route.title}
                       </h3>
-                      <p className="mt-1 text-xs text-slate-600 leading-relaxed">
+                      <p className="mt-1 text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
                         {route.description}
                       </p>
 
-                      <div className="mt-2.5 flex items-center gap-3 text-xs text-slate-500">
+                      <div className="mt-2.5 flex items-center gap-3 text-xs text-slate-500 dark:text-slate-400">
                         <span className="inline-flex items-center gap-1">
                           <Clock className="w-3.5 h-3.5" />~
                           {Math.round((route.durationMinutes / 60) * 10) / 10} ч
@@ -558,7 +617,7 @@ export function GuideExplorer({
                         <span>{route.distanceKm} км</span>
                       </div>
 
-                      <ol className="mt-3 space-y-1.5 border-t border-slate-100 pt-2.5">
+                      <ol className="mt-3 space-y-1.5 border-t border-slate-100 dark:border-slate-800 pt-2.5">
                         {route.stops.map((stop) => (
                           <li
                             key={stop.id}
@@ -576,8 +635,8 @@ export function GuideExplorer({
                               }}
                               className={`text-left font-medium transition ${
                                 selectedPlaceId === stop.place.id
-                                  ? "text-indigo-600 font-bold"
-                                  : "text-slate-800 hover:text-indigo-600"
+                                  ? "text-indigo-600 dark:text-indigo-400 font-bold"
+                                  : "text-slate-800 dark:text-slate-200 hover:text-indigo-600 dark:hover:text-indigo-400"
                               }`}
                             >
                               {stop.place.title}
@@ -594,8 +653,8 @@ export function GuideExplorer({
                           }
                           className={`flex-1 rounded-xl py-2 text-xs font-semibold transition ${
                             isActive
-                              ? "bg-slate-900 text-white"
-                              : "bg-indigo-50 text-indigo-700 hover:bg-indigo-100"
+                              ? "bg-slate-900 dark:bg-indigo-600 text-white"
+                              : "bg-indigo-50 dark:bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 hover:bg-indigo-100 dark:hover:bg-indigo-500/25"
                           }`}
                         >
                           {isActive
@@ -626,6 +685,7 @@ export function GuideExplorer({
             onClearSelection={handleClearSelection}
             activeRoute={activeRoute}
             onBoundsChange={setMapBbox}
+            theme={theme}
           />
         </main>
 
